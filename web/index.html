@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LRC Lyric Downloader - Liquid Glass</title>
+    <!-- Fonts: Inter & Outfit for modern look -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css?v=3.0">
+    <!-- Ionicons for modern icons -->
+    <script type="module" src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.esm.js"></script>
+    <script nomodule src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.js"></script>
+    <!-- GSAP Core -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+</head>
+<body>
+    <!-- 动态背景装饰 -->
+    <div class="bg-shapes">
+        <div class="shape shape-1"></div>
+        <div class="shape shape-2"></div>
+        <div class="shape shape-3"></div>
+    </div>
+
+    <div class="titlebar">
+        <div class="titlebar-title pywebview-drag-region" style="flex: 1; height: 100%; display: flex; align-items: center;"><ion-icon name="musical-notes" style="margin-right: 8px;"></ion-icon> LRC Downloader</div>
+        <div class="titlebar-controls">
+            <button class="title-btn btn-minimize" onclick="window.minimizeApp()"><ion-icon name="remove-outline"></ion-icon></button>
+            <button class="title-btn btn-maximize" onclick="window.toggleMaximizeApp()"><ion-icon name="square-outline"></ion-icon></button>
+            <button class="title-btn btn-close" onclick="window.closeApp()"><ion-icon name="close-outline"></ion-icon></button>
+        </div>
+    </div>
+    
+    <div class="app-container">
+        <!-- Header -->
+        <header class="header gsap-stagger">
+            <h1><ion-icon name="musical-notes-outline"></ion-icon> LRC Downloader</h1>
+            <p class="subtitle">Premium Glass Edition</p>
+        </header>
+
+        <!-- Main Content (Glass Panel) -->
+        <main class="glass-panel main-panel">
+            
+            <!-- Step 1: Folder Selection -->
+            <section class="control-group gsap-stagger">
+                <div class="group-title">1. 选择音乐目录 <span class="step-desc">请选择包含 .mp3, .flac 等音乐文件的文件夹</span></div>
+                <div class="folder-row">
+                    <button class="btn-primary" onclick="window.selectFolder()">
+                        <div class="btn-bg"></div>
+                        <span class="btn-content"><ion-icon name="folder-open-outline"></ion-icon> 浏览文件夹</span>
+                    </button>
+                    <div id="folderPath" class="path-display">尚未选择目录...</div>
+                </div>
+            </section>
+
+            <div class="divider gsap-stagger"></div>
+
+            <!-- Step 2: Rename Config -->
+            <section class="control-group gsap-stagger">
+                <div class="group-title">2. 智能重命名规则 <span class="step-desc">规范化文件名，可大幅提升歌词匹配成功率（可选）</span></div>
+                <div class="rename-row">
+                    <div class="segment-control">
+                        <label class="radio-label">
+                            <input type="radio" name="renameFmt" value="artist-title" checked>
+                            <span class="radio-custom">歌手 - 歌曲</span>
+                        </label>
+                        <label class="radio-label">
+                            <input type="radio" name="renameFmt" value="title-artist">
+                            <span class="radio-custom">歌曲 - 歌手</span>
+                        </label>
+                    </div>
+                    <button class="btn-outline" id="btnRename" onclick="window.executeRename()" disabled>
+                        <div class="btn-bg"></div>
+                        <span class="btn-content"><ion-icon name="color-wand-outline"></ion-icon> 智能重命名</span>
+                    </button>
+                </div>
+            </section>
+
+            <div class="divider gsap-stagger"></div>
+
+            <!-- Step 3: Actions -->
+            <section class="control-group action-group gsap-stagger">
+                <button class="btn-primary btn-large" id="btnDownload" onclick="window.startDownload()" disabled>
+                    <div class="btn-bg"></div>
+                    <span class="btn-content"><ion-icon name="cloud-download-outline"></ion-icon> 开始下载缺失歌词</span>
+                </button>
+                <button class="btn-secondary btn-large" id="btnCompare" onclick="window.openCompare()" disabled>
+                    <div class="btn-bg"></div>
+                    <span class="btn-content"><ion-icon name="git-compare-outline"></ion-icon> 对比已有歌词</span>
+                </button>
+            </section>
+        </main>
+
+        <!-- Log Panel -->
+        <div class="log-container glass-panel gsap-stagger">
+            <div class="log-header">
+                <ion-icon name="terminal-outline"></ion-icon> 执行日志 (运行状态及详情提示)
+                <div class="spinner" id="loadingSpinner" style="display: none;"></div>
+            </div>
+            <ul id="logList" class="log-list">
+                <li><span class="log-info">[系统] 核心引擎已就绪。这里将实时显示下载进度与错误详情，请先选择您的音乐文件夹开始...</span></li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Modal for Comparison -->
+    <div id="compareModal" class="modal-overlay">
+        <div class="glass-panel modal-content">
+            <div class="modal-header">
+                <h2><ion-icon name="git-compare-outline"></ion-icon> 歌词对比实验室</h2>
+                <button class="btn-close-modal" onclick="window.closeCompare()"><ion-icon name="close-outline"></ion-icon></button>
+            </div>
+            
+            <div class="modal-controls">
+                <select id="songSelect" class="styled-select" onchange="window.onSongSelectChange()">
+                    <option value="">请选择要检查的本地歌曲...</option>
+                </select>
+                <button class="btn-primary" id="btnFetchNew" onclick="window.fetchNewLyric()" disabled>
+                    <div class="btn-bg"></div>
+                    <span class="btn-content"><ion-icon name="cloud-download-outline"></ion-icon> 从云端获取最新</span>
+                </button>
+            </div>
+
+            <div class="compare-panes">
+                <div class="pane">
+                    <div class="pane-title">本地现有歌词</div>
+                    <textarea id="localText" class="code-textarea" readonly placeholder="本地暂无数据..."></textarea>
+                </div>
+                <div class="pane-divider"><ion-icon name="swap-horizontal-outline"></ion-icon></div>
+                <div class="pane">
+                    <div class="pane-title">云端最新歌词</div>
+                    <textarea id="newText" class="code-textarea" readonly placeholder="等待云端抓取..."></textarea>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn-primary" id="btnReplace" onclick="window.replaceLyric()" disabled>
+                    <div class="btn-bg"></div>
+                    <span class="btn-content"><ion-icon name="save-outline"></ion-icon> 覆盖本地文件</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
